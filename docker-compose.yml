@@ -1,0 +1,46 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  sensor:
+    build: .
+    command: ["python", "-m", "app.sensor_simulator"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MQTT_HOST: broker
+    depends_on:
+      - broker
+
+  colector:
+    build: .
+    command: ["python", "-m", "app.collector"]
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MQTT_HOST: broker
+      DB_PATH: /data/lecturas.db
+    volumes:
+      - datos:/data
+    depends_on:
+      - broker
+
+  dashboard:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      DB_PATH: /data/lecturas.db
+      # La clave se toma del archivo .env (no se incluye en el repositorio)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+    volumes:
+      - datos:/data
+    depends_on:
+      - colector
+
+volumes:
+  datos:
