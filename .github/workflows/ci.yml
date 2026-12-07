@@ -29,9 +29,10 @@ jobs:
       - name: Validar docker-compose
         run: docker compose config -q
       - name: Construir imagen
-        run: docker build -t cadena-frio:${{ github.sha }} .
+        run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t cadena-frio:${{ github.sha }} .
       - name: Publicar en GitHub Container Registry (solo rama main)
         if: github.ref == 'refs/heads/main'
+        continue-on-error: true
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           IMAGE=ghcr.io/${{ github.repository_owner }}/cadena-frio
